@@ -336,7 +336,7 @@ img {
 
 .front-lead {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 240px;
   gap: 36px;
   align-items: center;
 }
@@ -367,7 +367,6 @@ img {
   margin: 0 0 12px;
   color: var(--text-primary);
   text-wrap: balance;
-  overflow-wrap: anywhere;
 }
 
 .lead-genres {
@@ -1837,7 +1836,7 @@ img {
     gap: 32px;
   }
   .front-lead {
-    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 200px;
     gap: 24px;
   }
   .lead-poster {
