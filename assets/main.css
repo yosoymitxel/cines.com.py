@@ -367,6 +367,7 @@ img {
   margin: 0 0 12px;
   color: var(--text-primary);
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .lead-genres {
