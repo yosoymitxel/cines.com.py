@@ -42,6 +42,35 @@ const formatTimestamp = value => {
 };
 const unique = list => [...new Set(list)];
 
+// Promos con tarjeta para ir al cine (PromoScraper PY). Si no responde, la página sale sin el bloque.
+const PROMOS_URL = process.env.PROMOS_URL || 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/promos.json';
+const PROMOS_APP = 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/';
+let CARD_PROMOS = [];
+async function loadCardPromos() {
+  try {
+    let list;
+    if (process.env.PROMOS_FILE) list = await readJson(process.env.PROMOS_FILE);
+    else {
+      if (process.env.OFFLINE === '1') throw new Error('modo offline');
+      const response = await fetch(PROMOS_URL, { signal: AbortSignal.timeout(12000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      list = await response.json();
+    }
+    CARD_PROMOS = list.filter(p => !p.expired && /\bcine/i.test(p.title || ''))
+      .map(p => ({ title: p.title, bank: p.bankShort || '', pct: Number(p.discount_percent) || 0, days: Array.isArray(p.days) ? p.days : [], href: safeUrl(p.href) || `${PROMOS_APP}?q=${encodeURIComponent(p.title)}` }))
+      .sort((a, b) => b.pct - a.pct);
+    console.log(`Promos de cine: ${CARD_PROMOS.length}`);
+  } catch (error) { console.warn(`Sin promos de cine (${error.message}).`); }
+}
+const chainKey = name => /cinemark/i.test(name) ? 'cinemark' : /ita[uú]|cinema ?pop/i.test(name) ? 'itau' : /cineart/i.test(name) ? 'cineart' : '';
+function promoBlock(venueName = '') {
+  const key = chainKey(venueName);
+  const list = (key ? CARD_PROMOS.filter(p => chainKey(p.title) === key) : CARD_PROMOS).slice(0, 4);
+  if (!list.length) return '';
+  const days = d => !d.length || d.includes('Todos') ? 'Todos los días' : d.map(x => x.slice(0, 3)).join(' · ');
+  return `<section class="section-shell card-promos" aria-labelledby="card-promos-title"><div class="section-heading"><div><p class="section-index">CON TARJETA</p><h2 id="card-promos-title">Descuentos para ir al cine</h2></div><a class="text-link" href="${escapeHtml(PROMOS_APP + '?q=' + encodeURIComponent(key ? list[0].title : 'cine'))}" target="_blank" rel="noopener">Ver todas en Promos <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></div><div class="card-promo-list">${list.map(p => `<a class="card-promo" href="${escapeHtml(p.href)}" target="_blank" rel="noopener">${p.pct ? `<strong>−${p.pct}%</strong>` : '<strong>Promo</strong>'}<span><b>${escapeHtml(p.title)}</b><small>${escapeHtml(p.bank)} · ${escapeHtml(days(p.days))}</small></span></a>`).join('')}</div></section>`;
+}
+
 async function loadCurrentData() {
   try {
     if (process.env.OFFLINE === '1') throw new Error('modo offline solicitado');
@@ -140,6 +169,7 @@ function pageShell({ title, description, route, content, active = '', image = ''
   <link rel="stylesheet" href="${local('assets/redesign.css')}">
   ${jsonLd ? `<script type="application/ld+json">${safeJson(jsonLd)}</script>` : ''}
   <script src="${local('assets/main.js')}" defer></script>
+  <script src="https://yosoymitxel.github.io/Web-scrapping/apps.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -156,6 +186,7 @@ function pageShell({ title, description, route, content, active = '', image = ''
           <a class="header-social-link" href="https://twitter.com/CinesPY" target="_blank" rel="noopener noreferrer" aria-label="X / Twitter"><i class="fa-brands fa-x-twitter" aria-hidden="true"></i></a>
           <a class="header-social-link" href="${local('feed.xml')}" aria-label="RSS"><i class="fa-solid fa-rss" aria-hidden="true"></i></a>
         </div>
+        <button data-apps></button>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-navigation"><span></span><span></span><span class="sr-only">Abrir menú</span></button>
       </div>
     </div>
@@ -281,7 +312,7 @@ function pageMovie(movie) {
   const officialFactsBlock = officialFacts ? `<section class="official-movie-facts"><h2>Ficha de la película</h2><dl>${officialFacts}</dl><p>Detalles disponibles de la película.</p></section>` : '';
   const jsonLd = { '@context': 'https://schema.org', '@type': 'Movie', name: movie.title, image: movie.img || undefined, genre: movie.genres.length ? movie.genres : undefined, url: canonical(`/pelicula/${movie.slug}/`),  };
   const content = `<main id="contenido" class="page-main"><div class="breadcrumb section-shell"><a href="${local('')}">Inicio</a><span>/</span><a href="${local('cartelera/')}">Cartelera</a><span>/</span><span>${escapeHtml(movie.title)}</span></div><section class="movie-detail section-shell"><div class="movie-poster-large">${poster(movie, 'poster-detail', 'eager')}</div><div class="movie-detail-copy"><p class="section-index">PELÍCULA <span>／</span> CARTELERA ACTUAL</p><h1>${escapeHtml(movie.title)}</h1><div class="movie-genres">${meta}</div><p class="movie-note">Consultá las funciones publicadas por cada sala. Los horarios están organizados por sala para facilitar la comparación.</p><div class="movie-facts"><div><strong>${movie.venues.length.toString().padStart(2,'0')}</strong><span>${movie.venues.length === 1 ? 'sala informada' : 'salas informadas'}</span></div><div><strong>${movie.genres.length.toString().padStart(2,'0')}</strong><span>${movie.genres.length === 1 ? 'género' : 'géneros'}</span></div></div>${officialFactsBlock}</div></section><section class="session-section section-shell"><div class="section-heading"><div><p class="section-index">FUNCIONES PUBLICADAS</p><h2>Salas y horarios</h2><p>${escapeHtml(movie.title)} · ${movie.venues.length} ${movie.venues.length === 1 ? 'sala' : 'salas'}</p></div></div><div class="session-list">${sessions}</div></section><section class="back-to-catalogue section-shell"><a href="${local('cartelera/')}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver a la cartelera</a></section></main>`;
-  return pageShell({ title: `${movie.title}: horarios y salas en Paraguay | Cines PY`, description: `Consultá las salas y horarios publicados para ${movie.title} en Paraguay.`, route: `/pelicula/${movie.slug}/`, content, image: movie.img, type: 'article', jsonLd });
+  return pageShell({ content: content.replace(/<\/main>$/, promoBlock() + '</main>'), title: `${movie.title}: horarios y salas en Paraguay | Cines PY`, description: `Consultá las salas y horarios publicados para ${movie.title} en Paraguay.`, route: `/pelicula/${movie.slug}/`, image: movie.img, type: 'article', jsonLd });
 }
 
 function pageVenue(venue, films) {
@@ -293,7 +324,7 @@ function pageVenue(venue, films) {
   const tariffs = venue.tariffs?.length ? `<section class="venue-tariffs"><div class="section-heading"><div><p class="section-index">INFORMACIÓN DE SALAS</p><h2>Tarifas publicadas</h2></div></div><div class="tariff-grid">${venue.tariffs.map(item => `<article class="tariff-block"><h3>${escapeHtml(item.format)}</h3>${item.lines.map(line => `<p>${escapeHtml(line)}</p>`).join('')}</article>`).join('')}</div></section>` : '';
   const content = `<main id="contenido" class="page-main"><div class="breadcrumb section-shell"><a href="${local('')}">Inicio</a><span>/</span><a href="${local('salas/')}">Salas</a><span>/</span><span>${escapeHtml(venue.name)}</span></div><section class="page-intro"><div class="page-intro-inner"><div><p class="section-index">SALA <span>／</span> PROGRAMACIÓN DISPONIBLE</p><h1>${escapeHtml(venue.name)}</h1><p>Películas y horarios que aparecen publicados para esta sala.</p></div><div class="intro-count"><strong>${activeMovies.length.toString().padStart(2,'0')}</strong><span>películas<br>en cartelera</span></div></div></section><section class="section-shell venue-detail-section"><div class="section-heading"><div><p class="section-index">PROGRAMACIÓN</p><h2>Funciones</h2></div></div><div class="programme-list">${listings || '<p class="empty-note">No hay funciones cargadas para esta sala.</p>'}</div>${tariffs}</section></main>`;
   const jsonLd = { '@context': 'https://schema.org', '@type': 'MovieTheater', name: venue.name, url: canonical(`/cine/${venue.slug}/`),  };
-  return pageShell({ title: `${venue.name}: películas y horarios | Cines PY`, description: `Películas y horarios publicados para ${venue.name}.`, route: `/cine/${venue.slug}/`, content, jsonLd });
+  return pageShell({ content: content.replace(/<\/main>$/, promoBlock(venue.name) + '</main>'), title: `${venue.name}: películas y horarios | Cines PY`, description: `Películas y horarios publicados para ${venue.name}.`, route: `/cine/${venue.slug}/`, jsonLd });
 }
 
 function pageVenues(venues) {
@@ -512,6 +543,7 @@ async function build() {
       if (record) record.slug = slug;
     }
   }
+  await loadCardPromos();
   const officialIndex = await loadOfficialIndex();
   await enrichOfficialCinemaData(officialIndex, venues, movies);
   const upcoming = await loadUpcoming(officialIndex);

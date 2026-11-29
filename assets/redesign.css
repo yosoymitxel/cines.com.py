@@ -97,3 +97,15 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Promos con tarjeta para ir al cine (desde la app Promos) */
+.card-promos { margin-top: 48px; margin-bottom: 48px; }
+.card-promo-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.card-promo { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; background: var(--cinema-surface); border: 1px solid rgb(255 255 255 / .08); color: inherit; text-decoration: none; transition: border-color .2s, transform .2s cubic-bezier(.2, 0, 0, 1); }
+.card-promo:hover { border-color: var(--cinema-gold); transform: translateY(-2px); }
+.card-promo strong { min-width: 3.2ch; font-size: 22px; line-height: 1; color: var(--cinema-gold); }
+.card-promo span { display: grid; gap: 2px; min-width: 0; }
+.card-promo b { font-weight: 600; overflow-wrap: anywhere; }
+.card-promo small { opacity: .7; font-size: 12px; }
+.header-right .yx-apps-btn { color: #fff; }
+@media (prefers-reduced-motion: reduce) { .card-promo { transition: none; } }

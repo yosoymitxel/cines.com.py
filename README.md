@@ -48,3 +48,14 @@ Cada película y sala tiene HTML propio, title, description, canonical, Open Gra
 ## Diseño y calidad
 
 La dirección visual está documentada en `DESIGN.md`. `docs/ANTI-SLOP-UI.md` define el gate antislop-ui; `docs/DESIGN-SKILLS.md` registra las skills de `recent.design` para crítica, animación y pulido. La implementación sigue también [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) y los criterios de auditoría de [Claude SEO](https://github.com/AgriciDaniel/claude-seo), resumidos en `docs/SEO-CHECKLIST.md`.
+
+## Ecosistema
+
+Cuatro apps enlazadas entre sí (botón de apps arriba a la derecha en cada una, definido en `Web-scrapping/apps.js`):
+
+| App | Para qué | Enlaces que recibe |
+|---|---|---|
+| [Panel](https://yosoymitxel.github.io/Web-scrapping/) | Precios en tiendas, seguimiento, juegos, cartelera | `?q=producto#compras`, `?area=promos&local=X#compras` |
+| [Compra](https://yosoymitxel.github.io/calculadora-para-descuentos/) | Lista y calculadora con descuentos | `?producto=&precio=&cant=&lugar=#calculadora` |
+| [Promos](https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/) | Descuentos con tarjeta por banco | `?q=local`, `#p=id` |
+| [Cines](https://yosoymitxel.github.io/cines.com.py/) | Cartelera, salas y horarios | `/pelicula/slug/`, `/cine/slug/` |
