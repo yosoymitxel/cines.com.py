@@ -42,7 +42,7 @@ const formatTimestamp = value => {
 };
 const unique = list => [...new Set(list)];
 
-// Promos con tarjeta para ir al cine (PromoScraper PY). Si no responde, la página sale sin el bloque.
+// Promos con tarjeta para ir al cine (Hoy con Tarjeta). Si no responde, la página sale sin el bloque.
 const PROMOS_URL = process.env.PROMOS_URL || 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/promos.json';
 const PROMOS_APP = 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/';
 let CARD_PROMOS = [];
@@ -68,7 +68,7 @@ function promoBlock(venueName = '') {
   const list = (key ? CARD_PROMOS.filter(p => chainKey(p.title) === key) : CARD_PROMOS).slice(0, 4);
   if (!list.length) return '';
   const days = d => !d.length || d.includes('Todos') ? 'Todos los días' : d.map(x => x.slice(0, 3)).join(' · ');
-  return `<section class="section-shell card-promos" aria-labelledby="card-promos-title"><div class="section-heading"><div><p class="section-index">CON TARJETA</p><h2 id="card-promos-title">Descuentos para ir al cine</h2></div><a class="text-link" href="${escapeHtml(PROMOS_APP + '?q=' + encodeURIComponent(key ? list[0].title : 'cine'))}" target="_blank" rel="noopener">Ver todas en Promos <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></div><div class="card-promo-list">${list.map(p => `<a class="card-promo" href="${escapeHtml(p.href)}" target="_blank" rel="noopener">${p.pct ? `<strong>−${p.pct}%</strong>` : '<strong>Promo</strong>'}<span><b>${escapeHtml(p.title)}</b><small>${escapeHtml(p.bank)} · ${escapeHtml(days(p.days))}</small></span></a>`).join('')}</div></section>`;
+  return `<section class="section-shell card-promos" aria-labelledby="card-promos-title"><div class="section-heading"><div><p class="section-index">CON TARJETA</p><h2 id="card-promos-title">Descuentos para ir al cine</h2></div><a class="text-link" href="${escapeHtml(PROMOS_APP + '?q=' + encodeURIComponent(key ? list[0].title : 'cine'))}" target="_blank" rel="noopener">Ver todas en Hoy con Tarjeta <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></div><div class="card-promo-list">${list.map(p => `<a class="card-promo" href="${escapeHtml(p.href)}" target="_blank" rel="noopener">${p.pct ? `<strong>−${p.pct}%</strong>` : '<strong>Promo</strong>'}<span><b>${escapeHtml(p.title)}</b><small>${escapeHtml(p.bank)} · ${escapeHtml(days(p.days))}</small></span></a>`).join('')}</div></section>`;
 }
 
 async function loadCurrentData() {
